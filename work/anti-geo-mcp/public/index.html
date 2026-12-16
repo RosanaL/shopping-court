@@ -1,0 +1,1368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anti-GEO Court</title>
+<style>
+:root {
+  --bg: #1b1410;
+  --panel: #2a201a;
+  --panel-2: #33271f;
+  --line: #4a3a2e;
+  --text: #f3e9dd;
+  --muted: #b8a796;
+  --wood: #6b4528;
+  --wood-dark: #4a2e1a;
+  --wall: #3d3a52;
+  --wall-2: #2c2a3d;
+  --gold: #e8b64c;
+  --red: #e5484d;
+  --amber: #f0a530;
+  --green: #4cc38a;
+  --purple: #a78bfa;
+  --blue: #5aa9ff;
+  --gray: #8a7d70;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+button { font: inherit; cursor: pointer; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.top h1 { font-size: 20px; margin: 0; letter-spacing: 1px; }
+.top h1 small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 8px; letter-spacing: 0; }
+.badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.badge.live { color: var(--green); border-color: #2f6b4f; }
+.badge.mock { color: var(--amber); border-color: #7a5a22; }
+.badge.off { color: var(--red); border-color: #7a2d30; }
+.spacer { flex: 1; }
+.btn { background: var(--gold); color: #2a1a08; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+
+/* stage */
+.stage { position: relative; aspect-ratio: 16 / 8; min-height: 300px; border-radius: 14px; overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 78px, rgba(255,255,255,.035) 78px 80px),
+    linear-gradient(180deg, var(--wall) 0%, var(--wall-2) 62%, var(--wood-dark) 62%, var(--wood) 100%);
+  border: 1px solid var(--line); user-select: none; }
+.stage.shake { animation: shake .45s; }
+@keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(4px); }
+  30%,50%,70% { transform: translateX(-8px); } 40%,60% { transform: translateX(8px); } }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; }
+.flash.on { animation: flash .35s; }
+.flash.green { background: var(--green); }
+@keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+
+/* judge's seat: you, at the top center. The scales on the desk close the case. */
+.judge { position: absolute; top: 1.5%; left: 50%; transform: translateX(-50%); width: 20%; max-width: 190px; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; }
+.judge #you { width: 62%; max-width: 110px; }
+.jdesk { width: 100%; height: clamp(16px, 2.6vw, 26px); background: linear-gradient(180deg, #8a5a33, var(--wood-dark)); border-top: 4px solid #a8703f;
+  border-radius: 5px; margin-top: -6%; position: relative; box-shadow: 0 6px 12px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+.jplate { position: static; transform: none; font-size: 11px; padding: 1px 8px; }
+.seal { position: relative; width: 38%; max-width: 70px; margin-top: 6px; opacity: .55; background: none; border: 0; padding: 0; border-radius: 50%;
+  transition: opacity .2s, transform .2s, filter .2s; }
+.seal svg { width: 100%; height: auto; display: block; }
+.seal.ready { cursor: pointer; opacity: .95; animation: sealPulse 2.4s ease-in-out infinite; }
+.seal.ready:hover { opacity: 1; transform: scale(1.1) rotate(-6deg); filter: drop-shadow(0 0 14px rgba(232,182,76,.8)); animation: none; }
+.seal:disabled { cursor: default; }
+.seal-tip { margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--gold); background: rgba(15,12,10,.8); border: 1px solid var(--gold);
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.seal.ready + .seal-tip { opacity: .85; }
+.seal.ready:hover + .seal-tip { opacity: 1; }
+@keyframes sealPulse { 50% { filter: drop-shadow(0 0 10px rgba(232,182,76,.55)); } }
+.gavel-menu { margin-top: 6px; background: rgba(15,12,10,.94); border: 2px solid var(--gold); border-radius: 12px; padding: 10px 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: popIn .25s cubic-bezier(.2,1.5,.4,1); text-align: center; min-width: 170px; }
+@keyframes popIn { from { transform: scale(.7); opacity: 0; } }
+.gm-step { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.gm-q { font-size: 13px; font-weight: 800; color: var(--gold); }
+.gm-row { display: flex; gap: 8px; } .gm-row .btn { white-space: nowrap; }
+.gm-buy { background: var(--green); color: #06281a; font-size: 16px; padding: 8px 16px; }
+.gm-skip { background: var(--red); color: #fff; font-size: 16px; padding: 8px 16px; }
+.gm-x { background: none; border: 0; color: var(--muted); font-size: 12px; text-decoration: underline; }
+.seal.bang { animation: gavel .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes gavel { 0% { transform: rotate(-25deg) scale(1.2); } 60% { transform: rotate(8deg) scale(.92); } 100% { transform: none; } }
+
+.side { position: absolute; bottom: 31%; width: 40%; height: 66%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.side.left { left: 3%; }
+.side.right { right: 3%; }
+.char { width: 50%; max-width: 190px; transition: transform .25s; transform-origin: bottom center; }
+.char svg { width: 100%; height: auto; display: block; }
+.char { position: relative; }
+.char .winflag { position: absolute; left: 50%; top: -6%; transform: translateX(-50%) scale(0); z-index: 3; white-space: nowrap;
+  background: var(--gold); color: #2a1a08; font-weight: 900; font-size: clamp(12px, 1.6vw, 17px); padding: 4px 12px; border-radius: 999px;
+  box-shadow: 0 0 0 3px #6b4e12, 0 6px 18px rgba(0,0,0,.45); pointer-events: none; }
+.char .winflag::before { content: '👑'; position: absolute; left: 50%; top: -1.3em; transform: translateX(-50%); font-size: 1.5em; }
+.char.win .winflag { animation: winPop .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+.char.win { animation: winHop .6s ease-in-out 3; filter: drop-shadow(0 0 16px rgba(232,182,76,.8)); }
+.char.lose { filter: grayscale(.75) brightness(.6); transform: translateY(8px) scale(.94); }
+@keyframes winPop { to { transform: translateX(-50%) scale(1); } }
+@keyframes winHop { 50% { transform: translateY(-14px); } }
+.shout .burst.win { background: linear-gradient(180deg, #ffe39a, var(--gold)); color: #2a1a08; text-shadow: none; box-shadow: 0 0 0 6px #6b4e12, 0 10px 40px rgba(0,0,0,.5); }
+.bench { width: 100%; height: 26%; min-height: 34px; background: linear-gradient(180deg, #8a5a33, var(--wood-dark)); border-top: 6px solid #a8703f;
+  border-radius: 6px 6px 0 0; position: relative; margin-top: -8%; box-shadow: inset 0 -12px 20px rgba(0,0,0,.3); }
+.plate { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); background: #c9a24a; color: #2a1a08;
+  font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 4px; white-space: nowrap; }
+.pricetag { position: absolute; top: -20%; right: 8%; background: #fff7e6; color: #8a1d1d; font-weight: 800; padding: 4px 10px;
+  border-radius: 4px; transform: rotate(-8deg) scale(0); transition: transform .3s cubic-bezier(.3,1.6,.5,1); font-size: 18px;
+  box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.pricetag.on { transform: rotate(-8deg) scale(1); }
+
+.char.talk { animation: bob .5s infinite alternate; }
+@keyframes bob { to { transform: translateY(-4px); } }
+.char.hit { transform: translateX(-14px) rotate(-4deg); }
+.sweat { opacity: 0; transition: opacity .2s; }
+.char.hit .sweat { opacity: 1; }
+/* Dot: a floating puff. No arms, so it leans in and narrows its eyes to object. */
+#dot .dot-body { transform-origin: 80px 140px; animation: float 3s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-5px); } }
+#dot.talk { animation: none; }
+#dot.talk .dot-body { animation: squish .35s ease-in-out infinite alternate; }
+@keyframes squish { to { transform: scale(1.04, .96); } }
+#dot.point { transform: translateX(-18px) rotate(-10deg); }
+#dot.point .eyes { transform: scaleY(.45); transform-origin: 80px 100px; }
+#dot .eyes { transition: transform .15s; }
+#dot .eyes-happy { opacity: 0; }
+#dot.happy .eyes { opacity: 0; }
+#dot.happy .eyes-happy { opacity: 1; }
+
+/* Dot raises the tool it is calling */
+.raise { position: absolute; left: 4%; bottom: 30%; width: 34%; display: flex; flex-direction: column; align-items: center;
+  pointer-events: none; z-index: 3; opacity: 0; transform: translateY(60px) scale(.6); transform-origin: bottom center; }
+.raise.up { animation: raiseUp .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+.raise.up.waiting .tool-card { animation: toolBob 1.1s ease-in-out .5s infinite, toolGlow 1.1s ease-in-out .5s infinite; }
+.raise.done { animation: raiseDone .9s ease-in forwards; }
+@keyframes raiseUp { from { opacity: 0; transform: translateY(60px) scale(.6); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes toolBob { 0%,100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-6px); } }
+@keyframes toolGlow { 0%,100% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 0 var(--glow); } 50% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 8px transparent, 0 0 22px 4px var(--glow); } }
+@keyframes raiseDone { 0% { opacity: 1; transform: translateY(0) scale(1); } 25% { opacity: 1; transform: translateY(-14px) scale(1.18); }
+  45% { opacity: 1; transform: translateY(-4px) scale(1); } 100% { opacity: 0; transform: translateY(70px) scale(.6); } }
+.tool-card { --glow: rgba(139,92,246,.7); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 8px 6px;
+  border-radius: 12px; background: #0d0d0f; border: 2px solid #f4f4f6; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.tool-card.sc { --glow: rgba(134,252,79,.7); }
+.tool-icon { width: clamp(34px, 5vw, 52px); height: clamp(34px, 5vw, 52px); }
+.tool-icon svg { width: 100%; height: 100%; display: block; }
+.tool-name { font: 700 10px/1.2 ui-monospace, Menlo, monospace; color: #f4f4f6; white-space: nowrap; }
+.tool-card .result { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #f4f4f6; color: #0d0d0f; }
+.raise-arm { width: 13px; height: clamp(26px, 5vw, 46px); margin-top: -4px; border-radius: 8px 8px 7px 7px;
+  background: linear-gradient(90deg, #c9cdee, #ffffff 45%, #dfe2f7); box-shadow: inset -2px 0 0 rgba(150,156,210,.35); position: relative; }
+.raise-hand { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 22px; height: 16px; border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 40% 35%, #fff, #e3e6f8 70%, #c9cdee); }
+
+/* shout bubble */
+.shout { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 7; pointer-events: none; }
+.shout .burst { position: relative; padding: 22px 46px; font-size: clamp(36px, 7vw, 84px); font-weight: 900; letter-spacing: 6px;
+  color: #fff; background: var(--red); border: 6px solid #fff; border-radius: 18px 4px 18px 4px; transform: rotate(-6deg) scale(0);
+  text-shadow: 3px 3px 0 #6b0f12; box-shadow: 0 0 0 6px #6b0f12, 0 10px 40px rgba(0,0,0,.5); }
+.shout .burst.hold { background: var(--blue); text-shadow: 3px 3px 0 #123a6b; box-shadow: 0 0 0 6px #123a6b, 0 10px 40px rgba(0,0,0,.5); }
+.shout .burst.nf { background: var(--purple); text-shadow: 3px 3px 0 #3b2470; box-shadow: 0 0 0 6px #3b2470, 0 10px 40px rgba(0,0,0,.5); font-size: clamp(28px, 5vw, 60px); }
+.shout .burst.ok { background: var(--green); text-shadow: 3px 3px 0 #145a38; box-shadow: 0 0 0 6px #145a38, 0 10px 40px rgba(0,0,0,.5); font-size: clamp(28px, 5vw, 60px); }
+.shout .burst.on { animation: pop 1.3s cubic-bezier(.2,1.5,.4,1) forwards; }
+@keyframes pop { 0% { transform: rotate(-6deg) scale(0); } 18% { transform: rotate(-6deg) scale(1.08); }
+  28%, 80% { transform: rotate(-6deg) scale(1); opacity: 1; } 100% { transform: rotate(-6deg) scale(1); opacity: 0; } }
+
+/* investigating overlay */
+.investigate { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 5; background: rgba(15,12,10,.85);
+  border: 1px solid var(--gold); color: var(--gold); padding: 8px 14px; border-radius: 999px; font-size: 14px; display: none; align-items: center; gap: 8px; }
+.investigate.on { display: flex; }
+.spin { width: 14px; height: 14px; border: 2px solid var(--gold); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.stamp { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) rotate(-10deg) scale(2.2); opacity: 0; z-index: 7;
+  border: 6px solid var(--red); color: var(--red); font-size: clamp(30px, 6vw, 64px); font-weight: 900; padding: 6px 24px; border-radius: 10px;
+  background: rgba(20,10,10,.6); letter-spacing: 6px; pointer-events: none; }
+.stamp.proceed { border-color: var(--green); color: var(--green); }
+.stamp.on { animation: stamp .45s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes stamp { to { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; } }
+
+/* dialogue */
+.dialog { position: absolute; left: 3%; right: 3%; bottom: 4%; height: 25%; background: rgba(14,11,9,.92); border: 3px solid #d8c7a8;
+  border-radius: 10px; padding: 18px 20px 14px; z-index: 4; cursor: pointer; }
+.nameplate { position: absolute; top: -16px; left: 16px; background: var(--gold); color: #2a1a08; font-weight: 800; font-size: 14px;
+  padding: 3px 12px; border-radius: 6px; border: 2px solid #d8c7a8; }
+.nameplate.merchant { background: #c9784a; }
+.nameplate.buyer { background: #9aa3b5; }
+.nameplate.court { background: #8a7d70; color: #fff; }
+.line { font-size: clamp(15px, 1.9vw, 20px); line-height: 1.6; height: 100%; overflow: auto; }
+.next { position: absolute; right: 14px; bottom: 8px; color: var(--gold); font-size: 13px; font-weight: 700; animation: blink 1s infinite; opacity: 0; pointer-events: none; }
+.next.on { opacity: 1; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* panels */
+.grid { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; gap: 12px; margin-top: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.card h2 { font-size: 14px; margin: 0 0 10px; color: var(--gold); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+.card h2 small { color: var(--muted); font-weight: 400; letter-spacing: 0; }
+.claims { display: flex; flex-direction: column; gap: 8px; }
+.claim { text-align: left; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 10px;
+  display: flex; gap: 8px; align-items: flex-start; }
+.claim:hover:not(:disabled) { border-color: var(--gold); }
+.claim.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,182,76,.3); }
+.claim:disabled { cursor: default; }
+.claim .n { color: var(--gold); font-weight: 800; }
+.claim .t { flex: 1; }
+.chip { font-size: 11px; padding: 2px 7px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+.c-gray { color: var(--gray); } .c-green { color: var(--green); } .c-red { color: var(--red); }
+.c-amber { color: var(--amber); } .c-purple { color: var(--purple); } .c-blue { color: var(--blue); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; }
+
+.log { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; font-size: 12px; }
+.log .row { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 6px 8px; background: var(--panel-2); border-radius: 6px; }
+.log .via { color: var(--blue); font-weight: 700; white-space: nowrap; }
+.log code { color: var(--gold); }
+.log .bad { color: var(--red); }
+
+.records { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto; }
+.ev { background: #f4ead8; color: #2a1d12; border-radius: 8px; padding: 10px 12px; border-left: 6px solid var(--gray); font-size: 13px; line-height: 1.5;
+  animation: slidein .35s; }
+@keyframes slidein { from { transform: translateX(20px); opacity: 0; } }
+.ev.red { border-left-color: var(--red); } .ev.green { border-left-color: var(--green); } .ev.amber { border-left-color: var(--amber); }
+.ev.purple { border-left-color: var(--purple); }
+.ev .h { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; margin-bottom: 4px; }
+.ev .meta { color: #6d5a47; font-size: 12px; margin-top: 4px; }
+.ev ul { margin: 4px 0 0; padding-left: 18px; }
+.law { font-size: 12px; color: var(--muted); padding: 6px 8px; border: 1px dashed var(--line); border-radius: 6px; line-height: 1.5; }
+.law b { color: var(--text); font-weight: 600; }
+
+.verdict { margin-top: 12px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.talk { margin-top: 12px; display: grid; gap: 12px; }
+.talk-cols { display: grid; grid-template-columns: 1fr .8fr 1fr; gap: 12px; }
+.col.mid .m { align-self: center; text-align: center; background: #2e3340; border: 1px solid #4a5570; }
+.talk-cols .card h2 .who { font-size: 11px; padding: 1px 7px; border-radius: 999px; color: #2a1a08; }
+.col { display: flex; flex-direction: column; gap: 8px; height: 240px; overflow: auto; }
+.col .m { padding: 8px 11px; border-radius: 12px; line-height: 1.5; font-size: 14px; max-width: 94%; animation: slidein .3s; }
+.col .m b { font-size: 11px; display: block; opacity: .75; }
+.col.left .m { align-self: flex-start; background: #3a2820; border: 1px solid #6b4430; border-bottom-left-radius: 4px; }
+.col.right .m { align-self: flex-end; border-bottom-right-radius: 4px; }
+.col.right .m.dot { background: #3a3220; border: 1px solid #6b5a2c; }
+.col.right .m.buyer { background: #2e3340; border: 1px solid #4a5570; }
+.sumline { font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
+.decision .act { font-size: 22px; font-weight: 900; }
+.decision .act.stop { color: var(--red); } .decision .act.ask_user { color: var(--blue); }
+.decision .act.need_evidence { color: var(--amber); } .decision .act.proceed { color: var(--green); }
+.decision p { margin: 6px 0; line-height: 1.6; }
+.decision .q { color: var(--gold); }
+.form { display: grid; gap: 8px; }
+.form label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.form input { width: 90px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: transparent; color: var(--text); border: 0; padding: 5px 10px; font-size: 13px; }
+.seg button.on { background: var(--gold); color: #2a1a08; }
+
+.idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 8;
+  background: rgba(14,11,9,.78); text-align: center; padding: 16px; }
+.idle p { margin: 0; color: var(--muted); max-width: 520px; line-height: 1.6; }
+.idle code { color: var(--gold); }
+.hidden { display: none !important; }
+
+/* defense bench: you + Dot */
+#you.talk { animation: bob .5s infinite alternate; }
+#you.cheer { transform: translateY(-6px) rotate(-4deg); }
+.char.glad { transform: translateY(-6px); }
+
+/* chat bar */
+.chatbar { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+.chatbar form { display: flex; gap: 8px; }
+.chatbar input { flex: 1; min-width: 0; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; }
+.chatbar input:focus { outline: none; border-color: var(--gold); }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.quick .lbl { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.quick button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.quick button:hover:not(:disabled) { border-color: var(--gold); }
+.quick button .no { display: inline-block; min-width: 16px; margin-right: 5px; color: var(--gold); font-weight: 800; }
+.quick button.used { opacity: .45; }
+.quick button.typed { border-style: dashed; color: var(--gold); }
+.quick button.next-up { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,182,76,.3); }
+.closers { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.closers .btn.buy { background: var(--green); color: #06281a; }
+.closers .btn.skip { background: transparent; color: var(--red); border: 1px solid #7a2d30; }
+.closers .hint { margin: 0; }
+.chatbar.closed form, .chatbar.closed .quick { opacity: .45; pointer-events: none; }
+
+/* transcript */
+.transcript { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; font-size: 13px; line-height: 1.5; }
+.transcript .m { display: grid; grid-template-columns: 4.5em 7.5em 1fr; gap: 8px; max-width: none !important; align-self: stretch !important; }
+.transcript .m .tm { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.transcript .m b { font-size: 12px; display: inline; opacity: 1; }
+.transcript .m.court { color: var(--muted); }
+.transcript .m { padding: 6px 9px; border-radius: 8px; background: var(--panel-2); max-width: 92%; }
+.transcript .m b { font-size: 11px; display: block; opacity: .8; }
+.transcript .m.merchant { border-left: 3px solid #c9784a; align-self: flex-start; }
+.transcript .m.dot { border-left: 3px solid var(--gold); align-self: flex-end; }
+.transcript .m.buyer { border-left: 3px solid #9aa3b5; align-self: flex-end; background: #2e3340; }
+.transcript .m.court { align-self: center; color: var(--muted); background: transparent; font-size: 12px; }
+
+/* intro card */
+.intro { background: #20252e; border: 1px solid #3a4352; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.intro .h { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; margin-bottom: 4px; color: #cfe0ff; }
+.intro ul { margin: 4px 0; padding-left: 18px; }
+.intro .meta { color: var(--muted); font-size: 12px; }
+
+/* verdict */
+.shout .burst.judge { background: var(--gold); color: #2a1a08; text-shadow: none; box-shadow: 0 0 0 6px #6b4e12, 0 10px 40px rgba(0,0,0,.5); }
+.stamp.final { top: 36%; font-size: clamp(28px, 5.4vw, 60px); white-space: nowrap; border-width: 8px; }
+.stamp.final.buy { border-color: var(--green); color: var(--green); background: rgba(6,30,18,.75); }
+.stamp.final.skip { border-color: var(--red); color: var(--red); }
+.decision .final { font-size: 26px; font-weight: 900; margin: 2px 0 8px; }
+.decision .final.buy { color: var(--green); } .decision .final.skip { color: var(--red); }
+
+/* hand back to Dot */
+.handoff { position: fixed; inset: 0; z-index: 50; background: rgba(10,8,14,.72); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 16px; animation: fadeIn .35s; }
+@keyframes fadeIn { from { opacity: 0; } }
+.phone { width: min(420px, 100%); background: #f7f7fb; color: #17171c; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0,0,0,.55); animation: slideUp .45s cubic-bezier(.2,1.2,.4,1); }
+@keyframes slideUp { from { transform: translateY(40px) scale(.96); opacity: 0; } }
+.ph-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #e6e6ef; font-weight: 800; }
+.ph-head svg { width: 34px; height: 34px; }
+.ph-head small { display: block; font-weight: 500; color: #7a7a88; font-size: 12px; }
+.ph-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 230px; }
+.ph-sys { align-self: center; font-size: 12px; color: #6b6b7a; background: #ececf4; padding: 4px 10px; border-radius: 999px; }
+.ph-msg { max-width: 84%; padding: 9px 13px; border-radius: 16px; line-height: 1.5; font-size: 15px; animation: slidein .3s; }
+.ph-msg.me { align-self: flex-end; background: #17171c; color: #fff; border-bottom-right-radius: 5px; }
+.ph-msg.dot { align-self: flex-start; background: #fff; border: 1px solid #e2e2ec; border-bottom-left-radius: 5px; }
+.ph-msg .v { display: inline-block; margin-top: 4px; font-weight: 900; padding: 1px 8px; border-radius: 6px; background: var(--green); color: #06281a; }
+.ph-msg .v.skip { background: var(--red); color: #fff; }
+.typing { align-self: flex-start; display: flex; gap: 4px; padding: 12px 14px; background: #fff; border: 1px solid #e2e2ec; border-radius: 16px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: #9a9aac; animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+.ph-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #e6e6ef; }
+.ph-foot .st { flex: 1; font-size: 12px; color: #6b6b7a; }
+.ph-foot .btn.ghost { color: #17171c; border-color: #d4d4e0; }
+
+@media (max-width: 900px) {
+  .grid, .verdict, .talk-cols { grid-template-columns: 1fr; }
+  .stage { aspect-ratio: 4 / 3.4; }
+  .dialog { height: 30%; padding: 16px 14px 10px; }
+  .side { bottom: 35%; height: 60%; width: 44%; }
+  .side.left { left: 2%; } .side.right { right: 2%; }
+  .plate { font-size: 11px; padding: 2px 6px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Anti-GEO Court <small>Your personal agent cross-examines the merchant</small></h1>
+    <span class="badge" id="modeBadge">Connecting…</span>
+    <span class="badge" id="caseBadge">No case</span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="skipBtn" title="Next line (or click the dialog box, or press Enter/Space)">Next ▸</button>
+    <button class="btn" id="openBtn">⚖ Open court (I'll play)</button>
+    <button class="btn ghost" id="autoBtn">▶ Autoplay demo</button>
+    <button class="btn ghost" id="soundBtn" title="Original chiptune score and sound effects">🔊 Sound on</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="judge">
+      <div class="char" id="you">
+        <svg viewBox="0 0 120 130" aria-label="Judge (you)">
+          <defs>
+            <radialGradient id="jFur" cx=".4" cy=".35" r=".75">
+              <stop offset="0" stop-color="#fff6d8"/>
+              <stop offset=".6" stop-color="#ffd772"/>
+              <stop offset="1" stop-color="#f0b43c"/>
+            </radialGradient>
+            <filter id="jFuzz" x="-15%" y="-15%" width="130%" height="130%">
+              <feTurbulence type="fractalNoise" baseFrequency="1.5" numOctaves="2" seed="11" result="n"/>
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+              <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="5" result="t"/>
+              <feColorMatrix in="t" type="matrix" values="0 0 0 0 0.75  0 0 0 0 0.5  0 0 0 0 0.1  0 0 0 .5 -.16" result="speck"/>
+              <feComposite in="speck" in2="d" operator="in" result="s"/>
+              <feMerge><feMergeNode in="d"/><feMergeNode in="s"/></feMerge>
+            </filter>
+          </defs>
+          <!-- robe -->
+          <path d="M14 130 C16 108 36 98 60 98 C84 98 104 108 106 130 Z" fill="#26222f"/>
+          <path d="M50 99 L60 116 L70 99 Z" fill="#fff"/>
+          <path d="M56 104 L58 120 M64 104 L62 120" stroke="#e4e0ea" stroke-width="3" stroke-linecap="round"/>
+          <!-- fluffy body -->
+          <path filter="url(#jFuzz)" fill="url(#jFur)" d="M60 36 C84 36 98 52 98 72 C98 94 82 108 60 108 C38 108 22 94 22 72 C22 52 36 36 60 36 Z"/>
+          <!-- curly judge wig -->
+          <g fill="#fbfbff" stroke="#d9dbe8" stroke-width="1.2">
+            <circle cx="60" cy="30" r="11"/>
+            <circle cx="45" cy="33" r="10"/><circle cx="75" cy="33" r="10"/>
+            <circle cx="33" cy="42" r="9"/><circle cx="87" cy="42" r="9"/>
+            <circle cx="26" cy="54" r="8"/><circle cx="94" cy="54" r="8"/>
+            <circle cx="24" cy="66" r="7.5"/><circle cx="96" cy="66" r="7.5"/>
+            <circle cx="25" cy="78" r="7"/><circle cx="95" cy="78" r="7"/>
+          </g>
+          <!-- face -->
+          <g class="j-eyes">
+            <ellipse cx="49" cy="72" rx="4.6" ry="6" fill="#1b1b24"/>
+            <ellipse cx="71" cy="72" rx="4.6" ry="6" fill="#1b1b24"/>
+            <circle cx="50.5" cy="69.5" r="1.7" fill="#fff"/>
+            <circle cx="72.5" cy="69.5" r="1.7" fill="#fff"/>
+          </g>
+          <ellipse cx="40" cy="84" rx="6" ry="3.6" fill="#ff8f9e" opacity=".6"/>
+          <ellipse cx="80" cy="84" rx="6" ry="3.6" fill="#ff8f9e" opacity=".6"/>
+          <path d="M55 84 Q60 89 65 84" stroke="#8a4a3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <!-- tiny gavel -->
+          <g transform="rotate(-30 100 104)">
+            <rect x="97" y="96" width="4" height="22" rx="2" fill="#8a5a33"/>
+            <rect x="89" y="90" width="20" height="10" rx="3" fill="#6b4528" stroke="#4a2e1a" stroke-width="1.2"/>
+          </g>
+        </svg>
+      </div>
+      <div class="jdesk"><span class="plate jplate">Judge · You</span></div>
+    <button class="seal" id="seal" type="button" title="Click the scales to close the case" aria-label="Close case" aria-haspopup="true" disabled>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#e8b64c" stroke-width="4"/>
+      <path d="M50 18 L50 80 M28 34 L72 34 M28 34 L18 56 L38 56 Z M72 34 L62 56 L82 56 Z M38 80 L62 80" stroke="#e8b64c" stroke-width="4" fill="none" stroke-linejoin="round"/>
+    </svg>
+    </button>
+    <span class="seal-tip" id="sealTip">⚖ Click the scales to close</span>
+    <div class="gavel-menu hidden" id="gavelMenu" role="menu">
+      <div class="gm-step" id="gmStep1">
+        <button class="btn" id="gmClose" role="menuitem">⚖ Close case</button>
+        <button class="gm-x" id="gmCancel1" aria-label="Cancel">Cancel</button>
+      </div>
+      <div class="gm-step hidden" id="gmStep2">
+        <div class="gm-q">Your Honor, your verdict?</div>
+        <div class="gm-row">
+          <button class="btn gm-buy" id="gmBuy" role="menuitem">Buy!</button>
+          <button class="btn gm-skip" id="gmSkip" role="menuitem">Don't buy</button>
+        </div>
+        <button class="gm-x" id="gmCancel2">Not yet</button>
+      </div>
+    </div>
+    </div>
+
+    <div class="side left">
+      <div class="char" id="merchant"><span class="winflag">Merchant wins!</span>
+        <svg viewBox="0 0 160 200" aria-label="Merchant Agent (simulated)">
+          <defs>
+            <radialGradient id="mFur" cx=".38" cy=".32" r=".75">
+              <stop offset="0" stop-color="#f4877c"/>
+              <stop offset=".55" stop-color="#e8423f"/>
+              <stop offset="1" stop-color="#c41f26"/>
+            </radialGradient>
+            <linearGradient id="mHorn" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4a1418"/>
+              <stop offset="1" stop-color="#1a0608"/>
+            </linearGradient>
+            <!-- fuzzy edge + felt texture -->
+            <filter id="mFuzz" x="-15%" y="-15%" width="130%" height="130%">
+              <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="7" result="n"/>
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+              <feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="3" result="t"/>
+              <feColorMatrix in="t" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.05  0 0 0 0 0.07  0 0 0 .55 -.18" result="speck"/>
+              <feComposite in="speck" in2="d" operator="in" result="s"/>
+              <feMerge><feMergeNode in="d"/><feMergeNode in="s"/></feMerge>
+            </filter>
+          </defs>
+          <ellipse cx="80" cy="190" rx="40" ry="6" fill="#000" opacity=".25"/>
+          <!-- tail -->
+          <path d="M112 162 C134 164 140 152 138 132 C136 116 140 108 146 104" stroke="#2a0a0d" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M146 92 C140 98 136 106 142 110 C146 112 148 108 150 106 L152 112 L154 104 C160 104 162 98 158 94 Z" fill="url(#mHorn)"/>
+          <path d="M146 97 L148 94" stroke="#fff" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>
+          <!-- horns -->
+          <path d="M40 74 C38 58 36 48 30 40 C44 44 54 54 58 66 Z" fill="url(#mHorn)"/>
+          <path d="M120 74 C122 58 124 48 130 40 C116 44 106 54 102 66 Z" fill="url(#mHorn)"/>
+          <path d="M37 47 C42 52 45 58 46 64" stroke="#fff" stroke-width="1.4" opacity=".55" fill="none" stroke-linecap="round"/>
+          <path d="M123 47 C118 52 115 58 114 64" stroke="#fff" stroke-width="1.4" opacity=".55" fill="none" stroke-linecap="round"/>
+          <!-- fuzzy body with a slight dent on top -->
+          <path filter="url(#mFuzz)" fill="url(#mFur)" d="M80 66 C88 58 104 56 116 64 C132 74 136 98 134 122 C132 152 112 176 80 176 C48 176 28 152 26 122 C24 98 28 74 44 64 C56 56 72 58 80 66 Z"/>
+          <!-- face -->
+          <path d="M56 116 L74 118 M104 116 L86 118" stroke="#1a0608" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="65" cy="125" rx="7" ry="6.5" fill="#141826"/>
+          <ellipse cx="95" cy="125" rx="7" ry="6.5" fill="#141826"/>
+          <circle cx="67.5" cy="122.5" r="2" fill="#fff"/>
+          <circle cx="97.5" cy="122.5" r="2" fill="#fff"/>
+          <circle cx="62.5" cy="127.5" r=".9" fill="#fff" opacity=".7"/>
+          <circle cx="92.5" cy="127.5" r=".9" fill="#fff" opacity=".7"/>
+          <path d="M77 140 L83 140 L80 147 Z" fill="#fbf1e4"/>
+          <path class="sweat" d="M132 84 C126 94 126 102 132 104 C138 102 138 94 132 84 Z" fill="#9fd3ff"/>
+          <path class="sweat" d="M28 92 C23 100 23 106 28 108 C33 106 33 100 28 92 Z" fill="#9fd3ff"/>
+        </svg>
+      </div>
+      <div class="bench"><span class="plate" id="merchantPlate">Witness · Simulated merchant</span><span class="pricetag" id="pricetag">$999</span></div>
+    </div>
+
+    <div class="side right">
+      <div class="char" id="dot"><span class="winflag">Dot wins!</span>
+        <svg viewBox="0 0 160 200" aria-label="Dot">
+          <defs>
+            <radialGradient id="puff" cx=".38" cy=".3" r=".8">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset=".55" stop-color="#eef0fb"/>
+              <stop offset="1" stop-color="#c9cdee"/>
+            </radialGradient>
+            <radialGradient id="puffShade" cx=".7" cy=".85" r=".6">
+              <stop offset="0" stop-color="#aab0e0" stop-opacity=".45"/>
+              <stop offset="1" stop-color="#aab0e0" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse class="dot-shadow" cx="80" cy="186" rx="36" ry="6" fill="#000" opacity=".25"/>
+          <g class="dot-body">
+            <path d="M 89.1 54.9 A 23 23 0 0 1 120.9 79.0 A 23 23 0 0 1 121.9 118.9 A 23 23 0 0 1 91.3 144.6 A 23 23 0 0 1 52.2 136.7 A 23 23 0 0 1 34.0 101.1 A 23 23 0 0 1 50.5 64.7 A 23 23 0 0 1 89.1 54.9 Z" fill="url(#puff)"/>
+            <path d="M 89.1 54.9 A 23 23 0 0 1 120.9 79.0 A 23 23 0 0 1 121.9 118.9 A 23 23 0 0 1 91.3 144.6 A 23 23 0 0 1 52.2 136.7 A 23 23 0 0 1 34.0 101.1 A 23 23 0 0 1 50.5 64.7 A 23 23 0 0 1 89.1 54.9 Z" fill="url(#puffShade)"/>
+            <ellipse cx="62" cy="72" rx="12" ry="6" fill="#fff" opacity=".8" transform="rotate(-25 62 72)"/>
+            <g class="eyes">
+              <ellipse cx="68" cy="100" rx="5" ry="9" fill="#141414"/>
+              <ellipse cx="94" cy="100" rx="5" ry="9" fill="#141414"/>
+              <circle cx="66.5" cy="96" r="1.6" fill="#fff"/>
+              <circle cx="92.5" cy="96" r="1.6" fill="#fff"/>
+            </g>
+            <g class="eyes-happy">
+              <path d="M62 102 Q68 92 74 102 M88 102 Q94 92 100 102" stroke="#141414" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="bench"><span class="plate">Defense · Dot (your agent)</span></div>
+      <div class="raise" id="raise" aria-live="polite">
+        <div class="tool-card" id="toolCard">
+          <div class="tool-icon" id="toolIcon"></div>
+          <div class="tool-name" id="toolName"></div>
+        </div>
+        <div class="raise-arm"><span class="raise-hand"></span></div>
+      </div>
+    </div>
+
+    <div class="investigate" id="investigate"><span class="spin"></span><span id="investigateText">Investigating…</span></div>
+    <div class="shout"><div class="burst" id="burst">Objection!</div></div>
+    <div class="stamp" id="stamp">Stop</div>
+    <div class="flash" id="flash"></div>
+
+    <div class="dialog" id="dialog">
+      <span class="nameplate court" id="nameplate">Court</span>
+      <div class="line" id="line">Waiting for an agent to open a case…</div>
+      <span class="next" id="nextMark">Click to continue ▼</span>
+    </div>
+
+    <div class="idle" id="idle">
+      <h2 style="margin:0;color:var(--gold)" id="idleTitle">Waiting for an agent to open a case</h2>
+      <p id="idleP1">Once Dot calls <code>anti_geo_open_case</code> and <code>anti_geo_challenge_claim</code> over MCP, its cross-examination of the merchant plays out here live.</p>
+      <p id="idleP2">Click "Open court" to take the judge's seat: the merchant agent pitches, Dot cross-examines for you, you can ask questions anytime, and you click the scales to rule. Or click "Autoplay demo" to watch Dot run it on its own.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="btn" id="idleOpen">⚖ Open court (I'll play)</button>
+        <button class="btn ghost" id="idleAuto">▶ Autoplay demo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chatbar" id="chatbar">
+    <div class="quick" id="quick">
+      <span class="lbl">Judge's script (click in order):</span>
+      <button data-t="Is this really the perfect choice for side sleepers?"><span class="no">1</span>Is this really the perfect choice for side sleepers?</button>
+      <button data-t="It is medium-firm. Will it press on my shoulders when I sleep on my side?"><span class="no">2</span>Medium-firm: will it press on my shoulders?</button>
+      <button data-t="Is there any evidence it stays cool all night?"><span class="no">3</span>Any evidence it stays cool all night?</button>
+      <button data-t="I sleep hot. What should I actually look for?"><span class="no">4</span>I sleep hot. What should I look for?</button>
+      <button data-t="Does HOLIDAY20 actually work on this mattress?"><span class="no">5</span>Does HOLIDAY20 actually work?</button>
+      <button data-t="With the code, how much would I actually save?"><span class="no">6</span>How much would the code save me?</button>
+      <button class="typed" data-typed="1" title="Puts the cursor in the input box so you can type your own question"><span class="no">7</span>✍ Type your own question</button>
+      <button data-t="Does ordering now really fit my budget?"><span class="no">8</span>Does ordering now fit my budget?</button>
+      <button data-t="I checked the checkout page. The checkout price is $920"><span class="no">9</span>Checkout price is $920</button>
+      <button data-t="I can stretch the budget a little"><span class="no">10</span>I can stretch the budget a little</button>
+      <button data-t="Both sides, please give your closing statements"><span class="no">11</span>Closing statements, please</button>
+    </div>
+    <form id="chatForm" autocomplete="off">
+      <input id="chatInput" maxlength="300" placeholder="Judge: question the merchant, have Dot check a claim, or tell the court the checkout price…">
+      <button class="btn" id="chatSend">Speak</button>
+    </form>
+    <div class="closers">
+      <span class="hint" id="chatHint">You are the judge: hear both sides, click the scales on the bench to close the case, then rule buy or don't buy. Dot only brings evidence and advice; the verdict is yours.</span>
+    </div>
+  </div>
+
+  <div class="talk">
+    <div class="talk-cols">
+      <div class="card">
+        <h2>Witness stand <span class="who" style="background:#c9784a">Merchant Agent</span></h2>
+        <div class="col left" id="colLeft"><div class="hint">Shown once court opens.</div></div>
+      </div>
+      <div class="card">
+        <h2>Judge's bench <span class="who" style="background:#9aa3b5">You</span></h2>
+        <div class="col mid" id="colMid"><div class="hint">Your questions and verdict.</div></div>
+      </div>
+      <div class="card">
+        <h2>Defense table <span class="who" style="background:var(--gold)">Dot</span></h2>
+        <div class="col right" id="colRight"><div class="hint">Shown once court opens.</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Trial transcript <small>every line, in order</small></h2>
+      <div class="sumline" id="sumline"></div>
+      <div class="transcript" id="transcript"><div class="hint">Shown once court opens.</div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Testimony <small>the merchant's claims, cross-examined one by one</small></h2>
+      <div class="claims" id="claims"><div class="hint">Shown once a case opens.</div></div>
+      <div class="hint">Dot usually decides which claim to check first. The judge can also click one to have Dot check it.</div>
+    </div>
+    <div class="card">
+      <h2>Agent call log <small>which tools Dot called</small></h2>
+      <div class="log" id="log"><div class="hint">No calls yet.</div></div>
+    </div>
+    <div class="card">
+      <h2>Court record <small>evidence and category rules</small></h2>
+      <div class="records" id="records"><div class="hint">Shown once a case opens.</div></div>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <div class="card decision" id="decision">
+      <h2>Decision card</h2>
+      <div class="hint">No assessment yet.</div>
+    </div>
+    <div class="card" id="buyerContext">
+      <h2>Judge's facts <small>budget or checkout result</small></h2>
+      <div class="form">
+        <label>Actual checkout price $ <input id="fPrice" type="number" min="0" step="1" placeholder="920"></label>
+        <label>Budget is <span class="seg" id="fHard"><button data-v="true">a hard cap</button><button data-v="false">flexible</button></span></label>
+        <label>Promo code at checkout <span class="seg" id="fCode"><button data-v="true">works</button><button data-v="false">doesn't work</button></span></label>
+        <button class="btn" id="fSend">Tell Dot</button>
+        <div class="hint" id="fHint">Enter the amount shown at checkout; in the demo, a sample value is fine.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="handoff hidden" id="handoff" role="dialog" aria-label="Back to Dot">
+  <div class="phone">
+    <div class="ph-head">
+      <svg viewBox="30 50 100 100" aria-hidden="true"><path d="M 89.1 54.9 A 23 23 0 0 1 120.9 79.0 A 23 23 0 0 1 121.9 118.9 A 23 23 0 0 1 91.3 144.6 A 23 23 0 0 1 52.2 136.7 A 23 23 0 0 1 34.0 101.1 A 23 23 0 0 1 50.5 64.7 A 23 23 0 0 1 89.1 54.9 Z" fill="#dfe2f7" stroke="#b9bde6" stroke-width="2"/><ellipse cx="68" cy="100" rx="5" ry="9" fill="#141414"/><ellipse cx="94" cy="100" rx="5" ry="9" fill="#141414"/></svg>
+      <div>Dot<small>your personal agent</small></div>
+    </div>
+    <div class="ph-body" id="hoBody"></div>
+    <div class="ph-foot">
+      <span class="st" id="hoStatus"></span>
+      <button class="btn ghost" id="hoStay">Back to court</button>
+      <button class="btn" id="hoGo">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id)
+  // Opened from a court invitation (?case=...): show only that case, replay it, then follow live.
+  const params = new URLSearchParams(location.search)
+  const WANTED = params.get('case')
+  const SHARED = !!WANTED && params.get('share') === '1'
+  const INVITE = SHARED ? params.get('invite') : null
+  const inviteHeaders = INVITE ? { Authorization: `Bearer ${INVITE}` } : {}
+  if (SHARED && !INVITE) $('buyerContext').classList.add('hidden')
+  const seen = new Set()
+  let entered = !WANTED
+  const held = []
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+  const STATE = {
+    untested: ['Not examined', 'gray'], verified: ['Holds', 'green'], failed_check: ['Contradicted', 'red'],
+    not_checkable: ['Not factual', 'purple'], checked_not_settled: ['Pending', 'amber'], not_covered: ['Not covered', 'amber'],
+    VERIFIED_OK: ['Works store-wide', 'amber'], CONFIDENT_NO: ['Tested, fails', 'red'], UNTESTED: ['Untested', 'amber'],
+    WITHHELD: ['Not public', 'amber'], hold: ['Pending', 'amber'], pending: ['Checking', 'gray'], check_failed: ['Check failed', 'gray'],
+    budget_deferred: ['Quota used up', 'gray'], refused: ['Refused', 'gray'], unknown: ['Unknown', 'gray'],
+  }
+  // Service marks, taken from developers.axioms.ai and mcp.sandbox.simplycodes.com.
+  const AXIOMS_MARK = `<svg viewBox="0 0 364 364" aria-label="Axioms.ai"><path fill="#FAFAFA" d="M5.83 176.44 L4.9 178.17 L4.33 180.05 L4.14 182 L4.33 183.95 L4.9 185.83 L5.83 187.56 L7.07 189.07 L174.93 356.93 L176.44 358.17 L178.17 359.1 L180.05 359.67 L182 359.86 L183.95 359.67 L185.83 359.1 L187.56 358.17 L189.07 356.93 L356.93 189.07 L358.17 187.56 L359.1 185.83 L359.67 183.95 L359.86 182 L359.67 180.05 L359.1 178.17 L358.17 176.44 L356.93 174.93 L189.07 7.07 L187.56 5.83 L185.83 4.9 L183.95 4.33 L182 4.14 L180.05 4.33 L178.17 4.9 L176.44 5.83 L174.93 7.07 L7.07 174.93ZM54.09 207.81 L173 247.47 L173 326.72ZM191 326.72 L191 247.47 L309.91 207.81ZM315.88 162.16 L188.5 119.75 L188.5 34.78ZM175.5 34.78 L175.5 119.75 L48.12 162.16ZM188.5 133.98 L326.82 180.03 L188.5 226.16ZM175.5 133.98 L175.5 226.16 L37.18 180.03Z"/></svg>`
+  const SIMPLYCODES_MARK = `<svg viewBox="0 0 64 64" aria-label="SimplyCodes"><path d="M19.532 3H53.4585C60.2426 3 64.8964 8.43397 63.8541 15.1388L58.6396 48.663C57.5973 55.3679 51.252 60.8018 44.468 60.8018H10.5415C3.75737 60.8018 -0.896399 55.3679 0.1459 48.663L5.36044 15.1388C6.40274 8.43397 12.748 3 19.532 3Z" fill="#86FC4F"/><path d="M45.3978 16.03C43.1779 13.9412 39.9909 12.9751 35.4004 12.9751C30.8099 12.9751 26.9855 13.9631 24.0215 16.005C21.048 18.0468 19.2395 20.8665 18.6146 24.4139C18.1311 27.1677 18.5079 29.5514 19.858 31.4709C21.1987 33.3748 23.4155 34.7047 26.3764 35.5327H26.3858L26.3952 35.539L31.6357 36.8563L31.6702 36.8657C33.1083 37.2985 33.9466 37.7627 34.3454 38.1956C34.6908 38.5688 34.8541 39.0863 34.7128 39.8955C34.5558 40.7832 34.1288 41.445 33.4129 41.9374C32.6813 42.4424 31.7299 42.7184 30.5085 42.7184C29.0422 42.7184 28.1096 42.3765 27.5539 41.8402C27.0075 41.3164 26.6778 40.4726 26.7186 39.1428L26.7438 38.3242H15.8327L15.7511 39.0267C15.3177 42.8689 16.1749 45.9301 18.5079 48.0096L19.0668 48.5083L19.0919 48.4832C21.3463 50.1989 24.4799 50.9924 28.8914 50.9924C33.7174 50.9924 37.7114 49.9825 40.8167 47.8936C43.9377 45.7984 45.8342 42.847 46.4967 39.0989C46.974 36.3827 46.5689 34.0084 45.1843 32.0606C43.7964 30.1066 41.3316 28.7297 37.9657 27.8201L32.6405 26.3993L32.6122 26.3898C31.4724 26.0354 30.7973 25.6277 30.452 25.2325C30.1474 24.8812 30.0092 24.4264 30.1254 23.7677C30.295 22.9868 30.6874 22.394 31.3123 21.9549C31.9497 21.5095 32.8006 21.2554 33.9278 21.2554C35.2434 21.2554 36.0409 21.5753 36.5056 22.0521C36.9672 22.5226 37.2467 23.3004 37.1744 24.5581L37.1273 25.3956H47.9568L48.0415 24.6961C48.4717 21.0766 47.6334 18.1346 45.3978 16.03Z" fill="black"/></svg>`
+  const TOOL_LOOK = {
+    axioms_check: { mark: AXIOMS_MARK, cls: 'ax' }, axioms_consult: { mark: AXIOMS_MARK, cls: 'ax' },
+    verify_promo_code: { mark: SIMPLYCODES_MARK, cls: 'sc' }, get_merchant_codes: { mark: SIMPLYCODES_MARK, cls: 'sc' },
+  }
+  let raiseTimer = null
+  function raiseTool(tool) {
+    const look = TOOL_LOOK[tool]
+    if (!look) return
+    clearTimeout(raiseTimer)
+    $('toolIcon').innerHTML = look.mark
+    $('toolName').textContent = tool
+    $('toolCard').className = 'tool-card ' + look.cls
+    $('toolCard').querySelector('.result')?.remove()
+    const r = $('raise')
+    r.className = 'raise'
+    void r.offsetWidth
+    r.className = 'raise up waiting'
+  }
+  function lowerTool(resultText) {
+    const r = $('raise')
+    if (!r.classList.contains('up')) return Promise.resolve()
+    if (resultText) $('toolCard').insertAdjacentHTML('beforeend', `<span class="result">${esc(resultText)}</span>`)
+    r.className = 'raise up'
+    return wait(resultText ? 1000 : 150).then(() => {
+      r.className = 'raise done'
+      raiseTimer = setTimeout(() => { r.className = 'raise' }, 900)
+    })
+  }
+
+  const VIA = { mcp: 'Dot · MCP', autopilot: 'Demo Dot', user: 'You', http: 'Agent · HTTP', dot: 'Dot', merchant: 'Merchant', chat: 'You → Dot' }
+  const chip = s => { const [t, c] = STATE[s] ?? [s, 'gray']; return `<span class="chip c-${c}">${esc(t)}</span>` }
+
+  let current = null      // latest state snapshot that has been played
+  let caseId = null
+  let busy = false
+
+  // ---------- playback queue ----------
+  const queue = []
+  let playing = false
+  let skip = null
+
+  function enqueue(steps) { queue.push(...steps); if (!playing) play() }
+
+  async function play() {
+    playing = true
+    while (queue.length) {
+      const step = queue.shift()
+      try { await runStep(step) } catch (e) { console.error(e) }
+    }
+    playing = false
+  }
+
+  let autoAdvance = false
+  const wait = ms => new Promise(r => { const t = setTimeout(r, ms); skip = () => { clearTimeout(t); r() } })
+
+  // ---------- Sound: original chiptune score + effects, synthesized with Web Audio (no audio files) ----------
+  const snd = (() => {
+    let ctx = null, master = null, on = localStorage.getItem('court-sound') !== 'off', bgm = null
+    const ready = () => {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext
+        if (!AC) return null
+        ctx = new AC(); master = ctx.createGain(); master.gain.value = on ? 0.5 : 0; master.connect(ctx.destination)
+      }
+      if (ctx.state === 'suspended') ctx.resume()
+      return ctx
+    }
+    const hz = n => 440 * 2 ** ((n - 69) / 12)
+    function tone(note, t, dur, { type = 'square', vol = 0.12, slide = 0, out = master } = {}) {
+      const o = ctx.createOscillator(), g = ctx.createGain()
+      o.type = type; o.frequency.setValueAtTime(hz(note), t)
+      if (slide) o.frequency.exponentialRampToValueAtTime(hz(note + slide), t + dur)
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008)
+      g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+      o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02)
+    }
+    function noise(t, dur, vol = 0.2, hp = 800, out = master) {
+      const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0)
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length)
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+      s.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol
+      s.connect(f).connect(g).connect(out); s.start(t)
+    }
+    // Trial loop: A minor, 132 bpm, eighth-note steps. Bass ostinato + sparse lead, written for this demo.
+    const BASS = [45,45,52,45, 45,52,45,52, 41,41,48,41, 41,48,41,48, 43,43,50,43, 43,50,43,50, 40,40,47,40, 44,47,44,47]
+    const LEAD = [69,0,72,0, 71,0,69,64, 65,0,0,69, 67,0,65,0, 67,0,71,0, 74,0,72,71, 68,0,71,0, 76,0,0,0]
+    function startBgm() {
+      if (!ready() || bgm) return
+      const bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(master)
+      const step = 60 / 132 / 2
+      let i = 0, next = ctx.currentTime + 0.1
+      const tick = () => {
+        while (next < ctx.currentTime + 0.25) {
+          const k = i % 32
+          tone(BASS[k] - 12, next, step * 0.9, { type: 'triangle', vol: 0.22, out: bus })
+          if (LEAD[k]) tone(LEAD[k], next, step * (LEAD[(k + 1) % 32] ? 0.9 : 1.8), { type: 'square', vol: 0.05, out: bus })
+          if (k % 4 === 0) noise(next, 0.05, 0.05, 6000, bus)
+          next += step; i++
+        }
+      }
+      bgm = { bus, timer: setInterval(tick, 60) }; tick()
+    }
+    function stopBgm(fade = 0.6) {
+      if (!bgm) return
+      const b = bgm; bgm = null; clearInterval(b.timer)
+      b.bus.gain.setTargetAtTime(0, ctx.currentTime, fade / 4); setTimeout(() => b.bus.disconnect(), fade * 1000 + 300)
+    }
+    const BLIP = { dot: 79, merchant: 67, buyer: 84, court: 72 }
+    let lastBlip = 0
+    return {
+      ready, startBgm, stopBgm,
+      get on() { return on },
+      toggle() {
+        on = !on; localStorage.setItem('court-sound', on ? 'on' : 'off')
+        if (ready()) master.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.05)
+        return on
+      },
+      blip(who) {
+        if (!on || !ctx || ctx.state !== 'running') return
+        const now = ctx.currentTime; if (now - lastBlip < 0.055) return; lastBlip = now
+        tone((BLIP[who] ?? 76) + (Math.random() < 0.5 ? 0 : 2), now, 0.035, { vol: 0.045 })
+      },
+      shout(kind) {
+        if (!ready()) return
+        const t = ctx.currentTime
+        if (kind === '' || kind === 'hold') {          // Objection / Hold it: impact + falling stab
+          noise(t, 0.35, 0.35, 300)
+          for (const n of kind === 'hold' ? [64, 67, 71] : [62, 65, 68]) tone(n, t, 0.45, { type: 'sawtooth', vol: 0.09, slide: -5 })
+          tone(38, t, 0.4, { type: 'square', vol: 0.18, slide: -12 })
+        } else if (kind === 'nf') {                     // Not a fact: descending "wrong" buzz
+          noise(t, 0.2, 0.2, 500)
+          ;[70, 66, 61].forEach((n, i) => tone(n, t + i * 0.11, 0.16, { type: 'sawtooth', vol: 0.08 }))
+        } else if (kind === 'ok') {                     // Claim holds: rising chime
+          ;[72, 76, 79, 84].forEach((n, i) => tone(n, t + i * 0.07, 0.25, { type: 'triangle', vol: 0.12 }))
+        } else if (kind === 'judge') {                  // Verdict: three gavel knocks
+          for (let i = 0; i < 3; i++) { noise(t + i * 0.22, 0.08, 0.45, 150); tone(36, t + i * 0.22, 0.12, { type: 'triangle', vol: 0.35, slide: -10 }) }
+        } else if (kind === 'win') {                    // Winner fanfare
+          const seq = [[67, 0, 0.14], [72, 0.15, 0.14], [76, 0.3, 0.14], [79, 0.45, 0.5], [76, 0.97, 0.14], [79, 1.12, 0.9]]
+          for (const [n, at, d] of seq) { tone(n, t + at, d, { vol: 0.09 }); tone(n - 12, t + at, d, { type: 'triangle', vol: 0.12 }) }
+          noise(t + 0.45, 0.4, 0.08, 4000)
+        }
+      },
+      stamp() { if (ready()) { noise(ctx.currentTime, 0.12, 0.4, 120); tone(33, ctx.currentTime, 0.2, { type: 'triangle', vol: 0.3, slide: -8 }) } },
+      tool() { if (ready()) [76, 83].forEach((n, i) => tone(n, ctx.currentTime + i * 0.06, 0.12, { type: 'triangle', vol: 0.08 })) },
+    }
+  })()
+  // Browsers only allow audio after a user gesture.
+  document.addEventListener('pointerdown', () => snd.ready(), { once: true })
+  document.addEventListener('keydown', () => snd.ready(), { once: true })
+
+  async function say(who, text, opts = {}) {
+    const plate = $('nameplate'), line = $('line'), next = $('nextMark')
+    const names = { dot: 'Dot', merchant: current?.case?.merchantLabel ?? 'Merchant', buyer: 'Judge (you)', court: 'Court' }
+    plate.textContent = names[who] ?? who
+    plate.className = 'nameplate ' + (who === 'dot' ? '' : who)
+    note(who, names[who] ?? who, text)
+    const actor = who === 'dot' ? $('dot') : who === 'merchant' ? $('merchant') : who === 'buyer' ? $('you') : null
+    actor?.classList.add('talk')
+    next.classList.remove('on')
+    line.textContent = ''
+    let done = false
+    skip = () => { done = true }
+    for (const ch of text) {
+      if (done) break
+      line.textContent += ch
+      if (ch.trim()) snd.blip(who)
+      await new Promise(r => setTimeout(r, 26))
+    }
+    line.textContent = text
+    actor?.classList.remove('talk')
+    next.classList.add('on')
+    // Like a courtroom game: each line waits for a click (or Enter/Space). Autoplay advances by itself.
+    if (autoAdvance || opts.auto) await wait(opts.hold ?? Math.min(2600, 900 + text.length * 25))
+    else await new Promise(r => { skip = r })
+    next.classList.remove('on')
+  }
+
+  const counts = { merchant: 0, buyer: 0, dot: 0, court: 0 }
+  function resetTalk() {
+    for (const id of ['colLeft', 'colMid', 'colRight', 'transcript']) $(id).innerHTML = ''
+    for (const k in counts) counts[k] = 0
+    $('sumline').textContent = ''
+  }
+  function note(who, name, text) {
+    const add = (id, html) => {
+      const el = $(id)
+      if (el.querySelector('.hint')) el.innerHTML = ''
+      el.insertAdjacentHTML('beforeend', html)
+      el.scrollTop = el.scrollHeight
+    }
+    // Left: the merchant. Middle: you, the judge. Right: Dot. The summary below keeps everything in order.
+    if (who === 'merchant') add('colLeft', `<div class="m merchant">${esc(text)}</div>`)
+    else if (who === 'buyer') add('colMid', `<div class="m buyer">${esc(text)}</div>`)
+    else if (who === 'dot') add('colRight', `<div class="m dot">${esc(text)}</div>`)
+    const tm = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    add('transcript', `<div class="m ${esc(who)}"><span class="tm">${tm}</span><b>${esc(name)}</b><span>${esc(text)}</span></div>`)
+    counts[who] = (counts[who] ?? 0) + 1
+    $('sumline').textContent = `Merchant ${counts.merchant} · Judge ${counts.buyer} · Dot ${counts.dot} · Court ${counts.court}`
+  }
+
+  function shout(kind, text) {
+    const b = $('burst')
+    b.className = 'burst ' + kind
+    b.textContent = text
+    void b.offsetWidth
+    b.classList.add('on')
+    if (kind === '' || kind === 'hold') {
+      $('stage').classList.remove('shake'); void $('stage').offsetWidth; $('stage').classList.add('shake')
+    }
+    const f = $('flash'); f.className = 'flash' + (kind === 'ok' ? ' green' : ''); void f.offsetWidth; f.classList.add('on')
+    return wait(1150)
+  }
+
+  function pose(el, cls, on = true) { $(el).classList.toggle(cls, on) }
+  // Buy = the merchant's pitch won; don't buy = Dot's defense won. null clears it.
+  function setWinner(verdict) {
+    const winner = verdict === 'buy' ? 'merchant' : verdict === 'skip' ? 'dot' : null
+    for (const el of ['merchant', 'dot']) {
+      $(el).classList.toggle('win', el === winner)
+      $(el).classList.toggle('lose', !!winner && el !== winner)
+      if (winner) $(el).classList.remove('hit', 'happy', 'point', 'glad')
+    }
+  }
+
+  async function runStep(s) {
+    if (s.apply) render(s.apply)
+    switch (s.kind) {
+      case 'say': await say(s.who, s.text, s); break
+      case 'shout': snd.shout(s.style); await shout(s.style, s.text); break
+      case 'bgm': s.on ? snd.startBgm() : snd.stopBgm(); break
+      case 'pose': pose(s.el, s.cls, s.on); break
+      case 'price': $('pricetag').textContent = s.text; $('pricetag').classList.add('on'); await wait(500); break
+      case 'investigate':
+        $('investigateText').textContent = s.text
+        $('investigate').classList.add('on')
+        break
+      case 'endInvestigate': $('investigate').classList.remove('on'); break
+      case 'raise': snd.tool(); raiseTool(s.tool); await wait(s.hold ?? 500); break
+      case 'lower': await lowerTool(s.result); break
+      case 'stamp': {
+        snd.stamp()
+        const st = $('stamp'); st.textContent = s.text; st.className = 'stamp ' + (s.style ?? '')
+        void st.offsetWidth; st.classList.add('on'); await wait(1400); break
+      }
+      case 'clearStamp': $('stamp').className = 'stamp'; break
+      case 'winner': setWinner(s.verdict); snd.shout('win'); await shout('win', s.verdict === 'buy' ? 'Merchant wins!' : 'Dot wins!'); break
+      case 'handoff': await handoff(s.closed, s.caseId); break
+      case 'pause': await wait(s.ms); break
+    }
+  }
+
+  // ---------- render panels ----------
+  function render(state) {
+    current = state
+    caseId = state.caseId
+    $('idle').classList.add('hidden')
+    $('caseBadge').textContent = caseName(state)
+    $('caseBadge').title = state.caseId
+    $('merchantPlate').textContent = `Witness · ${state.case.merchantLabel ?? 'Merchant'}`
+    renderClaims(state)
+    renderRecords(state)
+    renderDecision(state.decision, state.closed)
+    setClosed(state.closed)
+  }
+
+  // Show the recorded verdict and let the user return to Dot's chat.
+  let hoTimer = null
+  async function handoff(closed, id) {
+    const h = closed?.handoff
+    if (!h) return
+    const body = $('hoBody'), buy = closed.verdict === 'buy'
+    body.innerHTML = `<div class="ph-sys">Court · ${esc(caseName(current) || id)} closed</div>`
+    $('hoStatus').textContent = 'Verdict recorded. Dot can now read it.'
+    $('hoGo').textContent = h.returnUrl ? 'Back to Dot' : 'OK'
+    $('handoff').classList.remove('hidden')
+    await new Promise(r => setTimeout(r, 600))
+    body.insertAdjacentHTML('beforeend', `<div class="ph-msg me">${esc(h.message)}<br><span class="v ${buy ? '' : 'skip'}">Final verdict: ${buy ? 'Buy!' : 'Don\'t buy'}</span></div>`)
+    $('hoStatus').textContent = h.returnUrl ? 'Verdict recorded. Returning to the chat in 5 s…' : 'Verdict recorded. Ask Dot for the final verdict in your chat.'
+    clearTimeout(hoTimer)
+    if (h.returnUrl) {
+      let n = 5
+      hoTimer = setInterval(() => {
+        n -= 1
+        if (n <= 0) { clearInterval(hoTimer); location.href = h.returnUrl }
+        else $('hoStatus').textContent = `Verdict recorded. Returning to the chat in ${n} s…`
+      }, 1000)
+      $('hoGo').onclick = () => { location.href = h.returnUrl }
+    } else $('hoGo').onclick = () => $('handoff').classList.add('hidden')
+  }
+  $('hoStay').onclick = () => { clearInterval(hoTimer); $('handoff').classList.add('hidden') }
+
+  // Cases are named after the product; the id stays in links and tooltips.
+  function caseName(state) { return state?.case?.product ? `${state.case.product} case` : (state?.caseId ?? '') }
+
+  function setClosed(closed) {
+    $('chatbar').classList.toggle('closed', !!closed)
+    $('chatSend').disabled = !!closed
+    if (closed) menu(false)
+    $('seal').disabled = !!closed || !caseId || (SHARED && !INVITE)
+    $('seal').classList.toggle('ready', !$('seal').disabled)
+    if (closed) $('chatHint').textContent = `Case closed: ${closed.verdict === 'buy' ? 'buy' : 'don\'t buy'}.`
+  }
+
+  function renderClaims(state) {
+    $('claims').innerHTML = state.case.claims.map((c, i) => `
+      <button class="claim" data-id="${esc(c.id)}" ${busy ? 'disabled' : ''}>
+        <span class="n">${i + 1}</span><span class="t">${esc(c.text)}</span>${chip(c.state)}
+      </button>`).join('')
+  }
+
+  function evColor(s) { return (STATE[s] ?? [0, 'gray'])[1] }
+
+  function renderRecords(state) {
+    const byClaim = Object.fromEntries(state.case.claims.map(c => [c.id, c]))
+    const evs = [...state.evidence].reverse().map(e => {
+      const claim = byClaim[e.claimId]
+      const meta = []
+      if (e.kind === 'promo') {
+        meta.push(`Source: SimplyCodes · ${esc(e.merchant)} · ${esc(e.promoCode)}`)
+        meta.push(e.verifiedAt ? `Store record updated ${esc(new Date(e.verifiedAt).toLocaleString('en-US'))}` : 'Record time unknown')
+        if (e.freshness) meta.push(`Freshness ${esc(e.freshness)}`)
+        if (e.channelsObserved?.length) meta.push(`Channels ${esc(e.channelsObserved.join(', '))}`)
+        meta.push('Scope: store + code; this product not checked')
+      } else if (e.kind === 'product') {
+        meta.push(`Source: Axioms · axioms_check${e.cached ? ' (cached)' : ''}`)
+        const sc = e.subclaims?.[0]
+        if (sc?.claimType) meta.push(`Type ${esc(sc.claimType)}`)
+        if (sc?.decidedBy) meta.push(`Decided by ${esc(sc.decidedBy)}`)
+        if (e.gradedAt) meta.push(`Graded ${esc(new Date(e.gradedAt).toLocaleString('en-US'))}`)
+      } else meta.push(`Source: ${esc(e.source)}`)
+      const receipts = (e.subclaims ?? []).flatMap(s => s.receipts ?? [])
+      return `<div class="ev ${evColor(e.state)}">
+        <div class="h"><span>Evidence · ${esc(claim?.text ?? e.claimId)}</span>${chip(e.state)}</div>
+        <div>${esc(e.summary)}</div>
+        ${e.whatWouldChange ? `<div><b>What would change the call:</b> ${esc(e.whatWouldChange)}</div>` : ''}
+        ${receipts.length ? `<ul>${receipts.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+        ${e.relatedLaw ? `<div style="margin-top:6px"><b>Related category rule ${esc(e.relatedLaw.id)}:</b> ${esc(e.relatedLaw.text)}</div>` : ''}
+        <div class="meta">${meta.join(' · ')}</div>
+      </div>`
+    }).join('')
+    const r = state.records ?? {}
+    const laws = r.status === 'loading' ? '<div class="hint">Looking up category rules…</div>'
+      : r.status === 'error' ? '<div class="hint">Category rules unavailable this time.</div>'
+      : (r.laws ?? []).map(l => `<div class="law"><b>${l.gate ? 'Exclusion' : 'Category rule'}</b>${l.tier ? ` · ${esc(l.tier)}` : ''}: ${esc(l.text)}</div>`).join('')
+        || '<div class="hint">Axioms returned no rules for this category.</div>'
+    const it = state.intro
+    const intro = !it ? '' : `<div class="intro">
+        <div class="h"><span>Merchant's storefront research</span><span>${({ official: 'Storefront', agent: 'From agent', seed: 'Sample', none: 'Unavailable' })[it.source]}</span></div>
+        ${it.title ? `<div>${esc(it.title)}</div>` : ''}
+        ${it.bullets?.length ? `<ul>${it.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+        ${it.pages?.length ? `<div class="meta">${it.pages.map(page => `<a href="${esc(page.url)}" target="_blank" rel="noreferrer">${page.kind === 'product' ? 'Product page' : esc(page.title || 'Store policy')}</a>`).join(' · ')}</div>` : ''}
+        <div class="meta">${esc(it.note ?? '')} Storefront passages are attributed to the merchant.</div>
+      </div>`
+    $('records').innerHTML = intro + (evs || '<div class="hint">No evidence yet.</div>') +
+      `<div class="hint" style="margin-top:6px">Axioms · axioms_consult</div>` + laws
+  }
+
+  function renderDecision(d, closed) {
+    if (!d) return
+    $('decision').innerHTML = `<h2>Decision card <small>Decision Brake</small></h2>
+      ${closed ? `<div class="final ${esc(closed.verdict)}">Final verdict: ${closed.verdict === 'buy' ? 'Buy!' : 'Don\'t buy'}</div>
+        <div class="hint" style="margin-bottom:8px">Winner: <b>${closed.verdict === 'buy' ? 'Merchant Agent' : 'Dot'}</b>. Your call. Dot's assessment at closing is below.</div>` : ''}
+      <div class="act ${esc(d.action)}">${esc(d.label)} · ${esc(d.headline)}</div>
+      <p>${esc(d.reason)}</p>
+      <p class="q">Next: ${esc(d.nextQuestion)}</p>
+      <div class="hint">action = <code>${esc(d.action)}</code> · linked evidence: ${d.evidenceIds?.length ?? 0}</div>`
+  }
+
+  function logRow(ev) {
+    const via = VIA[ev.via] ?? ev.via ?? ''
+    let what = ''
+    if (ev.type === 'case_opened') what = `<code>anti_geo_open_case</code> opened ${esc(caseName(ev.state))}`
+    else if (ev.type === 'records_ready') what = ev.toolCall?.status === 'failed'
+      ? `<code>axioms_consult</code> <span class="bad">failed: ${esc(ev.toolCall.error?.message)}</span>`
+      : `<code>axioms_consult</code> ${ev.toolCall?.status === 'mock' ? 'sample data' : 'ok'}`
+    else if (ev.type === 'investigating') what = `<code>anti_geo_challenge_claim</code> → ${ev.tool ? `<code>${esc(ev.tool)}</code>` : 'local budget calculation'}`
+    else if (ev.type === 'evidence') what = ev.toolCall?.status === 'failed'
+      ? `<code>${esc(ev.toolCall.name)}</code> <span class="bad">failed: ${esc(ev.toolCall.error?.message)}</span>`
+      : `result ${chip(ev.state.evidence.find(e => e.id === ev.evidenceId)?.state ?? '')} → move <code>${esc(ev.move)}</code>`
+    else if (ev.type === 'context_updated') what = `<code>anti_geo_update_context</code> ${esc(JSON.stringify(ev.contextUpdate))}`
+    else if (ev.type === 'intro_ready') what = `Merchant agent reads product intro · ${esc({ official: 'official site', seed: 'sample (official fetch failed)', agent: 'from agent', none: 'none' }[ev.state.intro?.source] ?? '—')}`
+    else if (ev.type === 'chat' && ev.who !== 'buyer') what = `<code>${ev.who === 'merchant' ? 'Merchant Agent' : 'Dot'}</code> speaks${ev.llm ? ' (Claude)' : ''}`
+    else if (ev.type === 'case_closed') what = `<code>anti_geo_close_case</code> verdict: ${ev.verdict === 'buy' ? 'buy' : 'don\'t buy'}`
+    else return
+    if (ev.merchantSources?.length) {
+      const sources = [...new Map(ev.merchantSources.map(source => [source.url, source])).values()]
+      what += ` · Merchant consulted ${sources.map(source =>
+        `<a href="${esc(source.url)}" target="_blank" rel="noreferrer">${source.kind === 'policy' ? 'store policy' : 'product page'}</a>`).join(', ')}`
+    }
+    const log = $('log')
+    if (log.querySelector('.hint')) log.innerHTML = ''
+    log.insertAdjacentHTML('afterbegin', `<div class="row"><span class="via">${esc(via)}</span><span>${what}</span></div>`)
+  }
+
+  // ---------- events → scenes ----------
+  function onEvent(ev) {
+    if (ev.type === 'hello') {
+      $('modeBadge').textContent = ev.mock ? 'Sample data (mock)' : 'Live MCP'
+      $('modeBadge').className = 'badge ' + (ev.mock ? 'mock' : 'live')
+      if (ev.state && !caseId && !WANTED) {
+        render(ev.state)
+        $('pricetag').classList.toggle('on', ev.state.case.context.listPrice != null)
+        $('nameplate').textContent = 'Court'; $('nameplate').className = 'nameplate court'
+        $('line').textContent = ev.state.closed ? `The ${caseName(ev.state)} is closed: ${ev.state.closed.verdict === 'buy' ? 'buy' : 'don\'t buy'}.` : `Rejoined the ${caseName(ev.state)} in progress. Waiting for the judge and Dot.`
+        if (ev.state.closed) { const st = $('stamp'); st.textContent = ev.state.closed.verdict === 'buy' ? 'Final verdict: Buy!' : 'Final verdict: Don\'t buy'; st.className = `stamp final ${ev.state.closed.verdict} on`; setWinner(ev.state.closed.verdict) }
+      }
+      return
+    }
+    if (WANTED && ev.caseId !== WANTED) return
+    if (!entered) { held.push(ev); return }
+    const key = `${ev.caseId}|${ev.seq ?? `${ev.at}|${ev.type}|${ev.claimId ?? ''}|${ev.who ?? ''}`}`
+    if (seen.has(key)) return
+    seen.add(key)
+    if (caseId && ev.caseId !== caseId && ev.type !== 'case_opened') return
+    logRow(ev)
+    const st = ev.state
+    const claim = st.case.claims.find(c => c.id === ev.claimId)
+    const steps = []
+
+    if (ev.type === 'case_opened') {
+      steps.push({ kind: 'clearStamp' }, { kind: 'pose', el: 'merchant', cls: 'hit', on: false }, { kind: 'pose', el: 'dot', cls: 'point', on: false },
+        { kind: 'pose', el: 'dot', cls: 'happy', on: false }, { kind: 'pose', el: 'you', cls: 'cheer', on: false }, { kind: 'pose', el: 'merchant', cls: 'glad', on: false })
+      $('log').innerHTML = ''; logRow(ev)
+      resetTalk(); resetScript?.(); setWinner(null)
+      steps.push({ kind: 'bgm', on: true })
+      steps.push({ kind: 'say', who: 'court', text: `Court is in session. Today we hear the ${caseName(st)}${st.mock ? ' (sample data)' : ''}. On the witness stand is the merchant's sales agent, for the defense is Dot, and you are the judge: ask questions anytime, and in the end you rule whether to buy.`, apply: st, hold: 800 })
+      if (st.case.buyerSays) steps.push({ kind: 'say', who: 'buyer', text: `(First, my needs) ${st.case.buyerSays}` })
+      steps.push({ kind: 'investigate', text: 'The merchant agent is reading the official product page…' })
+    } else if (ev.type === 'intro_ready') {
+      const it = st.intro
+      steps.push({ kind: 'endInvestigate', apply: st })
+      steps.push({ kind: 'say', who: 'court', text: it?.source === 'official' ? `The merchant agent read the official product page: ${it.title}.`
+        : it?.source === 'seed' ? `${it.note}` : it?.source === 'agent' ? 'Dot supplied the product intro.' : 'No product intro was found.', hold: 900 })
+      if (st.case.context.listPrice != null) steps.push({ kind: 'price', text: `$${st.case.context.listPrice}` })
+      steps.push({ kind: 'say', who: 'merchant', text: ev.pitch ?? st.case.merchantText })
+      steps.push({ kind: 'say', who: 'dot', text: `Your Honor, ${st.case.claims.length} claims in that pitch could sway your verdict. I will cross-examine them one by one; ask anytime.` })
+    } else if (ev.type === 'records_ready') {
+      const n = st.records?.laws?.length ?? 0
+      steps.push({ kind: 'raise', tool: 'axioms_consult', hold: 900 })
+      steps.push({ kind: 'lower', result: ev.toolCall?.status === 'failed' ? 'failed' : `${n} rules` })
+      steps.push({ kind: 'say', who: 'dot', apply: st, text: ev.toolCall?.status === 'failed'
+        ? `Category rules were unavailable this time (${ev.toolCall.error?.message}). I will check the claims directly.`
+        : `The court record is ready: Axioms gave us ${n} ${st.case.category === 'mattresses' ? 'mattress ' : ''}buying rules.` })
+    } else if (ev.type === 'investigating') {
+      busy = true
+      steps.push({ kind: 'pose', el: 'merchant', cls: 'hit', on: false }, { kind: 'pose', el: 'dot', cls: 'point', on: false },
+        { kind: 'pose', el: 'dot', cls: 'happy', on: false })
+      steps.push({ kind: 'say', who: 'dot', apply: st, text: `Let me check this one: "${claim?.text}".`, hold: 700 })
+      steps.push({ kind: 'investigate', text: ev.tool ? `Investigating · ${ev.tool}` : 'Calculating budget…' })
+      // Hold the card up long enough to read even when the tool answers instantly (cache).
+      if (ev.tool) steps.push({ kind: 'raise', tool: ev.tool, hold: 1300 })
+      setActive(ev.claimId)
+    } else if (ev.type === 'evidence') {
+      busy = false
+      steps.push({ kind: 'endInvestigate', apply: st })
+      const evState = st.evidence.find(e => e.id === ev.evidenceId)?.state
+      steps.push({ kind: 'lower', result: ev.toolCall?.status === 'failed' ? 'failed' : evState ? (STATE[evState]?.[0] ?? evState) : null })
+      const m = ev.move
+      if (m === 'objection') {
+        steps.push({ kind: 'pose', el: 'dot', cls: 'point' }, { kind: 'shout', style: '', text: 'Objection!' }, { kind: 'pose', el: 'merchant', cls: 'hit' })
+      } else if (m === 'hold_it') {
+        steps.push({ kind: 'shout', style: 'hold', text: 'Hold it!' })
+      } else if (m === 'not_factual') {
+        steps.push({ kind: 'shout', style: 'nf', text: 'Not a fact!' }, { kind: 'pose', el: 'merchant', cls: 'hit' })
+      } else if (m === 'concede') {
+        steps.push({ kind: 'shout', style: 'ok', text: 'Claim holds' }, { kind: 'pose', el: 'dot', cls: 'happy' })
+      }
+      steps.push({ kind: 'say', who: 'dot', text: ev.line.replace(/^(Objection!|Hold it[!.])\s*/, '') })
+      if (ev.merchantReply) steps.push({ kind: 'say', who: 'merchant', text: ev.merchantReply })
+      if (m === 'hold_it' && /some exclusions apply/i.test(ev.merchantReply ?? '')) steps.push({ kind: 'say', who: 'dot', text: 'Right. That is the fine print that decides whether to buy.' })
+      steps.push({ kind: 'pose', el: 'merchant', cls: 'hit', on: false }, { kind: 'pose', el: 'dot', cls: 'point', on: false })
+      if (!ev.followUp) steps.push({ kind: 'say', who: 'dot', text: `Current assessment: ${st.decision.label}. ${st.decision.nextQuestion}`, hold: 1600 })
+      setActive(null)
+    } else if (ev.type === 'chat') {
+      if (ev.who === 'merchant') steps.push({ kind: 'pose', el: 'merchant', cls: 'hit', on: false })
+      steps.push({ kind: 'say', who: ev.who, text: ev.text, apply: st })
+    } else if (ev.type === 'case_closed') {
+      const c = st.closed, buy = ev.verdict === 'buy'
+      steps.push({ kind: 'clearStamp' }, { kind: 'pose', el: 'merchant', cls: 'hit', on: false }, { kind: 'pose', el: 'dot', cls: 'point', on: false })
+      // After the verdict nothing waits for a click: it plays through and hands back to Dot.
+      steps.push({ kind: 'say', who: 'buyer', text: buy ? 'This court rules: Buy!' : 'This court rules: Don\'t buy.', hold: 700, auto: true })
+      steps.push({ kind: 'bgm', on: false }, { kind: 'shout', style: 'judge', text: 'Verdict!' })
+      steps.push({ kind: 'stamp', text: buy ? 'Final verdict: Buy!' : 'Final verdict: Don\'t buy', style: 'final ' + ev.verdict, apply: st, keep: true })
+      steps.push({ kind: 'winner', verdict: ev.verdict })
+      steps.push({ kind: 'say', who: 'dot', text: c?.dotLine ?? '', auto: true })
+      steps.push({ kind: 'say', who: 'merchant', text: c?.merchantLine ?? '', auto: true })
+      steps.push({ kind: 'say', who: 'court', text: `Case closed: ${buy ? 'buy' : 'don\'t buy'}. The verdict is on the record.`, hold: 1200, auto: true })
+      steps.push({ kind: 'handoff', closed: c, caseId: ev.caseId })
+    } else if (ev.type === 'context_updated') {
+      const u = ev.contextUpdate ?? {}
+      const parts = []
+      if (u.checkoutPrice != null) parts.push(`the checkout price is $${u.checkoutPrice}`)
+      if (u.budgetHard === true) parts.push(`$${st.case.context.budget} is my hard cap`)
+      if (u.budgetHard === false) parts.push('I can stretch the budget a little')
+      if (u.codeApplies === true) parts.push('the promo code works at checkout')
+      if (u.codeApplies === false) parts.push('the promo code does not work at checkout')
+      if (parts.length && ev.via !== 'chat') steps.push({ kind: 'say', who: 'buyer', text: (s => s[0].toUpperCase() + s.slice(1))(parts.join(', ')) + '.' })
+      const d = st.decision
+      steps.push({ kind: 'say', who: 'dot', apply: st, text: d.action === 'stop' ? `Then I am pulling my recommendation for this one. ${d.reason} ${d.nextQuestion}`
+        : d.action === 'ask_user' ? d.nextQuestion : `${d.label}: ${d.reason} ${d.nextQuestion}` })
+      if (d.action === 'stop') steps.push({ kind: 'pose', el: 'dot', cls: 'point' }, { kind: 'stamp', text: 'Stop' })
+      if (d.action === 'proceed') steps.push({ kind: 'pose', el: 'dot', cls: 'happy' }, { kind: 'stamp', text: 'Worth considering', style: 'proceed' })
+    }
+    enqueue(steps)
+  }
+
+  function setActive(id) {
+    document.querySelectorAll('.claim').forEach(b => b.classList.toggle('active', b.dataset.id === id))
+  }
+
+  // ---------- connections ----------
+  function connect() {
+    if (SHARED) {
+      async function pollCase() {
+        try {
+          if (!entered) return
+          const r = await fetch(`/api/case?id=${encodeURIComponent(WANTED)}`, { cache: 'no-store', headers: inviteHeaders })
+          if (!r.ok) throw new Error(`HTTP ${r.status}`)
+          const data = await r.json()
+          onEvent({ type: 'hello', mock: data.log.at(-1)?.state?.mock })
+          for (const event of data.log) onEvent(event)
+        } catch {
+          $('modeBadge').textContent = 'Disconnected, reconnecting…'
+          $('modeBadge').className = 'badge off'
+        } finally {
+          setTimeout(pollCase, 1200)
+        }
+      }
+      void pollCase()
+      return
+    }
+    const es = new EventSource('/api/events')
+    let gotData = false
+    es.onmessage = m => { gotData = true; try { onEvent(JSON.parse(m.data)) } catch (e) { console.error(e) } }
+    es.onerror = () => { $('modeBadge').textContent = 'Disconnected, reconnecting…'; $('modeBadge').className = 'badge off' }
+    // Some tunnels buffer event streams. If nothing arrives, poll the same events instead.
+    setTimeout(() => { if (!gotData) { es.close(); pollFeed(-1) } }, 3000)
+  }
+  async function pollFeed(after) {
+    try {
+      const r = await fetch(`/api/feed?after=${after}`, { cache: 'no-store' })
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      const data = await r.json()
+      for (const ev of data.events) { try { onEvent(ev) } catch (e) { console.error(e) } }
+      after = data.last
+    } catch {
+      $('modeBadge').textContent = 'Disconnected, reconnecting…'; $('modeBadge').className = 'badge off'
+    }
+    setTimeout(() => pollFeed(after), 1000)
+  }
+
+  async function api(body) {
+    const r = await fetch('/api/assess', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Anti-Geo-Via': 'user', ...inviteHeaders }, body: JSON.stringify(body) })
+    const data = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`)
+    return data
+  }
+
+  async function autoplay() {
+    $('autoBtn').disabled = true; $('idleAuto').disabled = true
+    autoAdvance = true
+    queue.length = 0; caseId = null
+    try { await fetch('/api/autopilot', { method: 'POST' }) } catch {}
+    setTimeout(() => { $('autoBtn').disabled = false; $('idleAuto').disabled = false }, 4000)
+  }
+  async function enterCourt() {
+    $('idleAuto').disabled = true
+    try {
+      const r = await fetch(`/api/case?id=${encodeURIComponent(WANTED)}`, { headers: inviteHeaders })
+      const data = await r.json()
+      if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`)
+      entered = true
+      for (const ev of [...data.log, ...held.splice(0)]) onEvent(ev)
+    } catch (err) {
+      $('idleP1').textContent = `Could not open this invitation: ${err.message}`
+      $('idleAuto').disabled = false
+    }
+  }
+
+  if (WANTED) {
+    $('idleTitle').textContent = 'Dot invites you to watch a cross-examination'
+    $('idleP1').textContent = `Case ${WANTED}: Dot picked a product for you and will now cross-examine the merchant's claims in front of you.`
+    $('idleP2').textContent = 'Once you enter, the part already played is replayed first, then you follow Dot live.'
+    $('idleAuto').textContent = 'Enter and watch'
+    $('idleAuto').onclick = enterCourt
+    $('autoBtn').classList.add('hidden')
+  } else {
+    $('idleAuto').onclick = autoplay
+  }
+  $('autoBtn').onclick = autoplay
+  async function openCourt() {
+    autoAdvance = false
+    for (const id of ['openBtn', 'idleOpen']) $(id).disabled = true
+    queue.length = 0; caseId = null
+    $('stamp').className = 'stamp'; $('handoff').classList.add('hidden'); setWinner(null)
+    try { await api({}) }
+    catch (err) { $('idleP1').textContent = `Could not open court: ${err.message}` }
+    finally { setTimeout(() => { for (const id of ['openBtn', 'idleOpen']) $(id).disabled = false }, 3000) }
+  }
+  $('openBtn').onclick = openCourt
+  const soundLabel = () => { $('soundBtn').textContent = snd.on ? '🔊 Sound on' : '🔇 Sound off' }
+  soundLabel(); $('soundBtn').onclick = () => { snd.toggle(); soundLabel() }
+  $('idleOpen').onclick = openCourt
+  if (WANTED) { $('openBtn').classList.add('hidden'); $('idleOpen').classList.add('hidden') }
+  $('skipBtn').onclick = () => skip?.()
+  $('dialog').onclick = () => skip?.()
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName ?? '')) { e.preventDefault(); skip?.() }
+  })
+
+  $('claims').addEventListener('click', async e => {
+    const b = e.target.closest('.claim')
+    if (!b || !caseId || busy) return
+    try { await api({ caseId, action: 'challenge_claim', claimId: b.dataset.id }) }
+    catch (err) { enqueue([{ kind: 'say', who: 'court', text: `Could not start the cross-examination: ${err.message}` }]) }
+  })
+
+  let talking = false
+  async function speak(text) {
+    text = String(text ?? '').trim()
+    if (!text) return
+    if (!caseId) { $('chatHint').textContent = 'Open a case first (click "Autoplay demo" or wait for an invitation from Dot).'; return }
+    if (talking || busy) { $('chatHint').textContent = 'Wait for this round to finish before speaking.'; return }
+    talking = true; $('chatSend').disabled = true
+    $('chatInput').value = ''
+    try { await api({ caseId, action: 'say', text }) }
+    catch (err) { $('chatHint').textContent = `Could not send: ${err.message}` }
+    finally { talking = false; $('chatSend').disabled = !!current?.closed }
+  }
+  $('chatForm').addEventListener('submit', e => {
+    e.preventDefault()
+    // A typed question fills the typing step if that is the next one in the script.
+    const t = $('quick').querySelector('button.next-up[data-typed]')
+    if (t && $('chatInput').value.trim() && caseId && !talking && !busy) { t.classList.add('used'); markNext() }
+    speak($('chatInput').value)
+  })
+  function markNext() {
+    const bs = [...$('quick').querySelectorAll('button[data-t], button[data-typed]')]
+    bs.forEach(b => b.classList.remove('next-up'))
+    bs.find(b => !b.classList.contains('used'))?.classList.add('next-up')
+  }
+  function resetScript() { $('quick').querySelectorAll('button').forEach(b => b.classList.remove('used')); markNext() }
+  $('quick').addEventListener('click', e => {
+    if (e.target.closest('button[data-typed]')) { $('chatInput').focus(); return }
+    const b = e.target.closest('button[data-t]')
+    if (!b || talking || busy || !caseId) return speak(b?.dataset.t)
+    b.classList.add('used'); markNext(); speak(b.dataset.t)
+  })
+  markNext()
+  async function closeWith(verdict) {
+    if (!caseId) { $('chatHint').textContent = 'There is no case to close yet.'; return }
+    try { await api({ caseId, action: 'close_case', verdict }) }
+    catch (err) { $('chatHint').textContent = `Could not close the case: ${err.message}` }
+  }
+  // Scales -> Close case -> Buy / Don't buy
+  function menu(open, step = 1) {
+    $('gavelMenu').classList.toggle('hidden', !open)
+    $('gmStep1').classList.toggle('hidden', step !== 1)
+    $('gmStep2').classList.toggle('hidden', step !== 2)
+    $('sealTip').style.display = open ? 'none' : ''
+  }
+  $('seal').onclick = () => menu($('gavelMenu').classList.contains('hidden'), 1)
+  $('gmClose').onclick = () => menu(true, 2)
+  $('gmCancel1').onclick = $('gmCancel2').onclick = () => menu(false)
+  const decide = verdict => {
+    menu(false)
+    const s = $('seal'); s.classList.remove('bang'); void s.offsetWidth; s.classList.add('bang')
+    closeWith(verdict)
+  }
+  $('gmBuy').onclick = () => decide('buy')
+  $('gmSkip').onclick = () => decide('skip')
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false) })
+  if (SHARED && !INVITE) $('chatbar').classList.add('hidden')
+
+  const segVal = { fHard: undefined, fCode: undefined }
+  for (const id of ['fHard', 'fCode']) {
+    $(id).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return
+      const v = b.dataset.v === 'true'
+      segVal[id] = segVal[id] === v ? undefined : v
+      $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', segVal[id] !== undefined && (x.dataset.v === 'true') === segVal[id]))
+    })
+  }
+  $('fSend').onclick = async () => {
+    if (!caseId) { $('fHint').textContent = 'Open a case first.'; return }
+    const u = {}
+    const p = $('fPrice').value.trim()
+    if (p) u.checkoutPrice = Number(p)
+    if (segVal.fHard !== undefined) u.budgetHard = segVal.fHard
+    if (segVal.fCode !== undefined) u.codeApplies = segVal.fCode
+    if (!Object.keys(u).length) { $('fHint').textContent = 'Fill in at least one field.'; return }
+    try { await api({ caseId, action: 'update_context', contextUpdate: u }); $('fHint').textContent = 'Told Dot.' }
+    catch (err) { $('fHint').textContent = `Could not send: ${err.message}` }
+  }
+
+  connect()
+})()
+</script>
+</body>
+</html>
