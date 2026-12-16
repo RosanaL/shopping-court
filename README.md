@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚖️ Anti-GEO Court
+# ⚖️ Shopping Court
 
 **Put product claims on trial.**
 
@@ -10,11 +10,11 @@ A simulated merchant makes its case. Dot checks the evidence. You deliver the ve
 
 </div>
 
-![Anti-GEO Court gameplay with the devil merchant, the judge, and Dot opening the cross-examination](docs/assets/courtroom.jpg)
+![Shopping Court gameplay with the devil merchant, the judge, and Dot opening the cross-examination](docs/assets/courtroom.jpg)
 
 ## A shopping decision, played as a trial
 
-Product pages make claims about fit, performance, discounts, and returns. Anti-GEO Court turns those claims into a cross-examination you can steer. Open a case from a product URL, ask a follow-up, inspect the sources, and record **Buy** or **Don’t buy**. You can also ask Dot for a quick evidence summary.
+Product pages make claims about fit, performance, discounts, and returns. Shopping Court turns those claims into a cross-examination you can steer. Open a case from a product URL, ask a follow-up, inspect the sources, and record **Buy** or **Don’t buy**. You can also ask Dot for a quick evidence summary.
 
 ## Meet the agents
 
