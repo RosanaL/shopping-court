@@ -6,11 +6,11 @@
 
 A simulated merchant makes its case. Dot checks the evidence. You deliver the verdict.
 
-[Try the courtroom](#try-the-courtroom) · [Meet the agents](#meet-the-agents) · [Project status](#project-status)
+[▶ Watch the 30-second illustrated demo](docs/assets/Shopping-Court-Dot-Demo.mp4?raw=true) · [Try the courtroom](#try-the-courtroom) · [Meet the agents](#meet-the-agents) · [Project status](#project-status)
 
 </div>
 
-![Shopping Court gameplay with the devil merchant, the judge, and Dot opening the cross-examination](docs/assets/courtroom.jpg)
+[![Watch the Shopping Court demo with the devil merchant, the judge, and Dot](docs/assets/courtroom.jpg)](docs/assets/Shopping-Court-Dot-Demo.mp4?raw=true)
 
 ## A shopping decision, played as a trial
 
